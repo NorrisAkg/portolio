@@ -14,7 +14,11 @@ Avec Node.js 22.17.1 et pnpm 10.22.0, lancer `pnpm install --frozen-lockfile`. D
 
 Les valeurs de configuration des deux nouvelles applications sont décrites dans `frontend/.env.example` et `backend/.env.example`. Chaque service utilise son propre environnement. Les origines internes de Nuxt peuvent être définies avec `NUXT_NEST_ORIGIN` et `NUXT_LEGACY_ORIGIN`. Les appels API et les images restent sur l’origine du frontend dans le navigateur.
 
-`GET /api/health` et `/api/auth/*` sur Nuxt passent par NestJS. Les autres routes métier et `/uploads/*` passent encore par Nitro. `GET /api/health/ready` sur NestJS vérifie sa connexion à MySQL via `DATABASE_URL`. La migration initiale se trouve dans `backend/prisma/migrations/`. Son application est soumise à validation pour la base choisie.
+`GET /api/health`, `/api/auth/*` et `/api/articles` (liste, détail et mutations) sur Nuxt passent par NestJS. Les autres routes métier et `/uploads/*` passent encore par Nitro. `GET /api/health/ready` sur NestJS vérifie sa connexion à MySQL via `DATABASE_URL`. La migration initiale se trouve dans `backend/prisma/migrations/`. Son application est soumise à validation pour la base choisie.
+
+### Articles pendant la transition
+
+Avec `pnpm dev:backend`, NestJS lit et modifie directement les articles et traductions dans le PostgreSQL historique. En déploiement séparé, définir `ARTICLES_LEGACY_DATABASE_URL` avec les droits de lecture et d’écriture nécessaires. Après reprise des contenus dans MySQL, désactiver la source PostgreSQL et utiliser `DATABASE_URL` pour MySQL. Les huit routes gardent le préfixe `/api/articles`.
 
 ### Sessions admin pendant la transition
 

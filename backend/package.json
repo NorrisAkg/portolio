@@ -8,11 +8,11 @@
     "start": "node --env-file-if-exists=.env dist/main.js",
     "typecheck": "pnpm db:generate && tsc -p tsconfig.json --noEmit",
     "test": "pnpm build && node --test test/*.test.mjs",
-    "db:generate": "prisma generate",
+    "db:generate": "prisma generate && prisma generate --schema ../prisma/schema.prisma --config prisma.config.ts",
     "db:validate": "prisma validate",
     "test:mysql": "node --test test/mysql.integration.mjs",
     "lint": "eslint .",
-    "dev:transition": "pnpm build && AUTH_ACCOUNT_SOURCE=legacy-postgres HOST=127.0.0.1 PORT=3001 node --env-file-if-exists=../.env --watch dist/main.js",
+    "dev:transition": "pnpm build && ARTICLE_SOURCE=legacy-postgres AUTH_ACCOUNT_SOURCE=legacy-postgres HOST=127.0.0.1 PORT=3001 node --env-file-if-exists=../.env --watch dist/main.js",
     "test:auth:postgres": "node --test test/auth-postgres.integration.mjs"
   },
   "dependencies": {
@@ -26,7 +26,8 @@
     "pg": "^8.22.0",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
-    "zod": "^4.4.3"
+    "zod": "^4.4.3",
+    "@prisma/adapter-pg": "7.8.0"
   },
   "devDependencies": {
     "@types/jsonwebtoken": "^9.0.10",

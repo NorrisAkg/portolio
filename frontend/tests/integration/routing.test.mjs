@@ -8,6 +8,7 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import bcrypt from 'bcryptjs'
 import { createApp } from '../../../backend/dist/app.js'
+import { ArticleStore } from '../../../backend/dist/articles/article-store.js'
 import { AuthAccounts } from '../../../backend/dist/auth/auth-accounts.js'
 
 async function listen(server) {
@@ -57,17 +58,19 @@ test('Nuxt logs in and out with Nest and forwards the admin session during SSR',
   const accounts = nest.get(AuthAccounts)
   t.mock.method(accounts, 'findByEmail', async (email) => email === user.email ? stored : null)
   t.mock.method(accounts, 'findById', async (id) => id === user.id ? user : null)
+  t.mock.method(nest.get(ArticleStore), 'list', async ({ page, limit }) => ({
+    data: [article], meta: { total: 1, page, limit, totalPages: 1 },
+  }))
   await nest.listen(0, '127.0.0.1')
 
   const draftCookies = []
   const legacy = createServer(async (req, res) => {
     if (req.url === '/uploads/fixture.txt') return res.end('preserved media')
     res.setHeader('content-type', 'application/json')
-    if (req.url?.startsWith('/api/articles?')) {
+    if (req.url?.startsWith('/api/projects')) {
       if (req.url.includes('status=DRAFT')) draftCookies.push(req.headers.cookie)
-      return res.end(JSON.stringify({ data: [article], meta: { total: 1, page: 1, limit: 3, totalPages: 1 } }))
+      return res.end(JSON.stringify([]))
     }
-    if (req.url?.startsWith('/api/projects')) return res.end(JSON.stringify([]))
     if (req.url === '/api/upload' && req.method === 'POST') {
       const chunks = []
       for await (const chunk of req) chunks.push(chunk)
