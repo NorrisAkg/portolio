@@ -6,7 +6,9 @@ import { createServer, request } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
+import bcrypt from 'bcryptjs'
 import { createApp } from '../../../backend/dist/app.js'
+import { AuthAccounts } from '../../../backend/dist/auth/auth-accounts.js'
 
 async function listen(server) {
   server.listen(0, '127.0.0.1')
@@ -40,25 +42,32 @@ const article = {
   ],
 }
 
-test('Nuxt routes Nest liveness, legacy SSR requests, cookies and uploads', { timeout: 20_000 }, async (t) => {
+test('Nuxt logs in and out with Nest and forwards the admin session during SSR', { timeout: 20_000 }, async (t) => {
+  const previousSecret = process.env.JWT_SECRET
+  process.env.JWT_SECRET = 'fixture-only-ssr-signing-key'
+  t.after(() => {
+    if (previousSecret === undefined) delete process.env.JWT_SECRET
+    else process.env.JWT_SECRET = previousSecret
+  })
+  const user = { id: 'existing-account', email: 'admin@example.invalid' }
+  const password = 'fixture password'
+  const stored = { ...user, password: bcrypt.hashSync(password, 4) }
   const nest = await createApp()
   t.after(() => nest.close())
+  const accounts = nest.get(AuthAccounts)
+  t.mock.method(accounts, 'findByEmail', async (email) => email === user.email ? stored : null)
+  t.mock.method(accounts, 'findById', async (id) => id === user.id ? user : null)
   await nest.listen(0, '127.0.0.1')
 
+  const draftCookies = []
   const legacy = createServer(async (req, res) => {
     if (req.url === '/uploads/fixture.txt') return res.end('preserved media')
     res.setHeader('content-type', 'application/json')
-    if (req.url === '/api/articles?page=1&limit=3') {
+    if (req.url?.startsWith('/api/articles?')) {
+      if (req.url.includes('status=DRAFT')) draftCookies.push(req.headers.cookie)
       return res.end(JSON.stringify({ data: [article], meta: { total: 1, page: 1, limit: 3, totalPages: 1 } }))
     }
     if (req.url?.startsWith('/api/projects')) return res.end(JSON.stringify([]))
-    if (req.url === '/api/auth/me') {
-      res.setHeader('set-cookie', ['auth_token=renewed; Path=/; HttpOnly', 'other=value; Path=/'])
-      const session = req.headers.cookie === 'auth_token=fixture'
-        ? { id: 'fixture', email: 'admin@example.invalid', cookie: req.headers.cookie }
-        : null
-      return res.end(JSON.stringify(session))
-    }
     if (req.url === '/api/upload' && req.method === 'POST') {
       const chunks = []
       for await (const chunk of req) chunks.push(chunk)
@@ -102,20 +111,45 @@ test('Nuxt routes Nest liveness, legacy SSR requests, cookies and uploads', { ti
     assert.ok(home.body.includes(title), `missing SSR title on ${path}`)
   }
 
-  const session = await send(socket, '/api/auth/me', { headers: { cookie: 'auth_token=fixture' } })
+  const json = JSON.stringify({ email: user.email, password })
+  const login = await send(socket, '/api/auth/login', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'content-length': Buffer.byteLength(json) },
+    body: json,
+  })
+  assert.equal(login.status, 200)
+  assert.deepEqual(JSON.parse(login.body), { user })
+  assert.equal(login.headers['cache-control'], 'no-store')
+  assert.match(login.headers['set-cookie'][0], /; HttpOnly; SameSite=Lax/)
+  const cookie = login.headers['set-cookie'][0].split(';')[0]
+
+  const session = await send(socket, '/api/auth/me', { headers: { cookie } })
   assert.equal(session.status, 200)
-  assert.equal(JSON.parse(session.body).cookie, 'auth_token=fixture')
-  assert.deepEqual(session.headers['set-cookie'], ['auth_token=renewed; Path=/; HttpOnly', 'other=value; Path=/'])
+  assert.deepEqual(JSON.parse(session.body), user)
 
   for (const localePrefix of ['', '/en']) {
     const admin = `${localePrefix}/admin`
     const guest = await send(socket, admin)
     assert.equal(guest.status, 302)
     assert.equal(guest.headers.location, `${admin}/login`)
-    const authenticated = await send(socket, `${admin}/login`, { headers: { cookie: 'auth_token=fixture' } })
+    const authenticated = await send(socket, `${admin}/login`, { headers: { cookie } })
     assert.equal(authenticated.status, 302)
     assert.equal(authenticated.headers.location, admin)
+    assert.equal((await send(socket, admin, { headers: { cookie } })).status, 200)
   }
+  assert.equal(draftCookies.length, 2)
+  assert.ok(draftCookies.every(received => received === cookie))
+  const invalid = await send(socket, '/admin', { headers: { cookie: 'auth_token=invalid' } })
+  assert.equal(invalid.headers.location, '/admin/login')
+  assert.match(invalid.headers['set-cookie'][0], /^auth_token=; Path=\/; Max-Age=0/)
+  assert.equal(invalid.headers['cache-control'], 'private, no-store')
+
+  const logout = await send(socket, '/api/auth/logout', { method: 'POST', headers: { cookie } })
+  assert.equal(logout.status, 200)
+  assert.deepEqual(JSON.parse(logout.body), { success: true })
+  assert.match(logout.headers['set-cookie'][0], /^auth_token=; Path=\/; Max-Age=0/)
+  assert.equal(JSON.parse((await send(socket, '/api/auth/me')).body), null)
+  assert.equal((await send(socket, '/admin')).headers.location, '/admin/login')
 
   const body = '--fixture\r\nContent-Disposition: form-data; name="file"; filename="fixture.txt"\r\n\r\nfixture\r\n--fixture--\r\n'
   const type = 'multipart/form-data; boundary=fixture'

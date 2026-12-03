@@ -10,7 +10,7 @@ export class DatabaseService implements OnModuleDestroy {
   getClient() {
     const url = process.env.DATABASE_URL
 
-    if (!url) {
+    if (!url?.startsWith('mysql://')) {
       throw new ServiceUnavailableException('Database unavailable')
     }
 

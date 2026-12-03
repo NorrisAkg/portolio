@@ -15,9 +15,20 @@ const toggleDark = () => {
   colorMode.preference = isDark.value ? 'light' : 'dark'
 }
 
+const logoutError = ref('')
+const loggingOut = ref(false)
+
 const handleLogout = async () => {
-  await logout()
-  router.push(localePath('/admin/login'))
+  logoutError.value = ''
+  loggingOut.value = true
+  try {
+    await logout()
+    await router.push(localePath('/admin/login'))
+  } catch (error: unknown) {
+    logoutError.value = formatApiError(error, 'Impossible de fermer la session.')
+  } finally {
+    loggingOut.value = false
+  }
 }
 </script>
 
@@ -61,6 +72,7 @@ const handleLogout = async () => {
         <button
           class="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-orange/10 hover:bg-orange/20 text-orange text-xs font-semibold transition-colors cursor-pointer"
           title="Se déconnecter de l'espace administration"
+          :disabled="loggingOut"
           @click="handleLogout"
         >
           <span>Déconnexion</span>
@@ -71,6 +83,9 @@ const handleLogout = async () => {
     <!-- Main Container -->
     <div class="max-w-[1280px] mx-auto p-8 max-sm:p-4">
       <main>
+        <p v-if="logoutError" class="mb-4 text-sm text-error" role="alert">
+          {{ logoutError }}
+        </p>
         <slot />
       </main>
     </div>

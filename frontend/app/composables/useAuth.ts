@@ -5,11 +5,18 @@ export const useAuth = () => {
   const loading = useState<boolean>('auth-loading', () => false)
 
   const fetchMe = async () => {
+    const event = import.meta.server ? useRequestEvent() : undefined
     try {
-      const fetcher = useRequestFetch()
-      const data = await fetcher<AdminUser | null>('/api/auth/me')
-      user.value = data
-      return data
+      if (event) {
+        event.node.res.setHeader('Cache-Control', 'private, no-store')
+        const response = await event.fetch('/api/auth/me')
+        const cookies = response.headers.getSetCookie()
+        if (cookies.length) event.node.res.appendHeader('Set-Cookie', cookies)
+        user.value = response.ok ? await response.json() as AdminUser | null : null
+      } else {
+        user.value = await $fetch<AdminUser | null>('/api/auth/me')
+      }
+      return user.value
     } catch {
       user.value = null
       return null

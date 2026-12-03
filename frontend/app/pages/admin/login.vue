@@ -25,7 +25,7 @@ const handleLogin = async () => {
     if (success) {
       router.push(localePath('/admin'))
     }
-  } catch (err: any) {
+  } catch (err: unknown) {
     errorMsg.value = formatApiError(err, 'Une erreur est survenue lors de la connexion')
   }
 }
@@ -104,12 +104,6 @@ const handleLogin = async () => {
         </button>
       </form>
 
-      <!-- Tip for developers -->
-      <div class="mt-6 pt-6 border-t border-slate-100 dark:border-slate-900 text-center">
-        <p class="text-[10px] text-slate-400 dark:text-slate-500 font-['JetBrains_Mono']">
-          Seed dev : admin@portfolio.local / password123
-        </p>
-      </div>
     </div>
   </div>
 </template>

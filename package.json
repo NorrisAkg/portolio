@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "pnpm --filter @portfolio/frontend dev",
-    "dev:backend": "pnpm --filter @portfolio/backend dev",
+    "dev:backend": "pnpm --filter @portfolio/backend dev:transition",
     "dev:legacy": "pnpm db:generate:legacy && nuxt dev --host 127.0.0.1 --port 3002",
     "build": "pnpm -r build",
     "build:legacy": "pnpm db:generate:legacy && nuxt build",
