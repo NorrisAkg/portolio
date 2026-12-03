@@ -16,6 +16,11 @@ function signingSecret() {
 export class AuthService {
   constructor(private readonly accounts: AuthAccounts) {}
 
+  async requireAdmin(cookies?: string) {
+    const token = cookies?.split(';').map(part => part.trim()).find(part => part.startsWith('auth_token='))?.slice(11)
+    if (!token || !await this.getSession(token)) throw new UnauthorizedException()
+  }
+
   async login(email: string, password: string) {
     const secret = signingSecret()
     const account = await this.accounts.findByEmail(email)

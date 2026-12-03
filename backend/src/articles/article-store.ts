@@ -1,8 +1,5 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common'
-import type { OnModuleDestroy } from '@nestjs/common'
-import { PrismaClient as PostgresClient } from '@prisma/client'
-import { PrismaPg } from '@prisma/adapter-pg'
-import { DatabaseService } from '../database.service.js'
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common'
+import { ContentDatabase } from '../content-database.js'
 import { z } from 'zod'
 
 const translation = z.object({
@@ -39,30 +36,11 @@ interface ArticleTable {
 }
 
 @Injectable()
-export class ArticleStore implements OnModuleDestroy {
-  private postgres?: PostgresClient
+export class ArticleStore {
+  constructor(private readonly database: ContentDatabase) {}
 
-  constructor(private readonly database: DatabaseService) {}
-
-  private async run<T>(work: (table: ArticleTable) => Promise<T>): Promise<T> {
-    try {
-      if (process.env.ARTICLES_LEGACY_DATABASE_URL || process.env.ARTICLE_SOURCE === 'legacy-postgres') {
-        const url = process.env.ARTICLES_LEGACY_DATABASE_URL || process.env.DATABASE_URL
-        const config = url && !url.includes('${') ? { connectionString: url } : {
-          host: process.env.DATABASE_HOST || 'localhost', port: Number(process.env.DATABASE_PORT || 5432),
-          database: process.env.DATABASE_NAME || 'portfolio', user: process.env.DATABASE_USER || 'postgres',
-          password: process.env.DATABASE_PASSWORD,
-        }
-        this.postgres ??= new PostgresClient({ adapter: new PrismaPg(config) })
-        return await this.postgres.$transaction(tx => work(tx.article), { isolationLevel: 'RepeatableRead' })
-      }
-      return await this.database.getClient().$transaction(tx => work(tx.article), { isolationLevel: 'RepeatableRead' })
-    } catch (error) {
-      const code = error && typeof error === 'object' && 'code' in error ? error.code : undefined
-      if (code === 'P2025') throw new NotFoundException()
-      if (code === 'P2002' || code === 'P2034') throw new ConflictException()
-      throw error
-    }
+  private run<T>(work: (table: ArticleTable) => Promise<T>) {
+    return this.database.run('articles', tx => work(tx.article))
   }
 
   list({ status, page, limit }: Query) {
@@ -120,5 +98,4 @@ export class ArticleStore implements OnModuleDestroy {
     })
   }
 
-  async onModuleDestroy() { await this.postgres?.$disconnect() }
 }

@@ -1,4 +1,7 @@
 import 'reflect-metadata'
+import { ContentDatabase } from './content-database.js'
+import { ProjectStore } from './projects/project-store.js'
+import { ProjectsController, TechnologiesController } from './projects/projects.controller.js'
 import { ArticleStore } from './articles/article-store.js'
 import { ArticlesController } from './articles/articles.controller.js'
 import { Module } from '@nestjs/common'
@@ -10,8 +13,8 @@ import { DatabaseService } from './database.service.js'
 import { HealthController } from './health.controller.js'
 
 @Module({
-  controllers: [ArticlesController, AuthController, HealthController],
-  providers: [ArticleStore, AuthAccounts, AuthService, DatabaseService],
+  controllers: [ProjectsController, TechnologiesController, ArticlesController, AuthController, HealthController],
+  providers: [ContentDatabase, ProjectStore, ArticleStore, AuthAccounts, AuthService, DatabaseService],
 })
 class AppModule {}
 

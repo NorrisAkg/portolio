@@ -8,6 +8,7 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import bcrypt from 'bcryptjs'
 import { createApp } from '../../../backend/dist/app.js'
+import { ProjectStore } from '../../../backend/dist/projects/project-store.js'
 import { ArticleStore } from '../../../backend/dist/articles/article-store.js'
 import { AuthAccounts } from '../../../backend/dist/auth/auth-accounts.js'
 
@@ -61,16 +62,21 @@ test('Nuxt logs in and out with Nest and forwards the admin session during SSR',
   t.mock.method(nest.get(ArticleStore), 'list', async ({ page, limit }) => ({
     data: [article], meta: { total: 1, page, limit, totalPages: 1 },
   }))
+  const projects = nest.get(ProjectStore)
+  const technologies = [{ id: 'tech', name: 'SSR technology', slug: 'tech', icon: null }]
+  t.mock.method(projects, 'technologies', async () => technologies)
+  const projectList = t.mock.method(projects, 'list', async () => [{
+    id: 'project', year: '2026', dur: '1m', tone: 'cool', featured: true, status: 'PUBLISHED',
+    technologies, translations: [
+      { locale: 'fr', title: 'Projet témoin SSR', slug: 'projet', description: 'Projet' },
+      { locale: 'en', title: 'SSR fixture project', slug: 'project', description: 'Project' },
+    ],
+  }])
   await nest.listen(0, '127.0.0.1')
 
-  const draftCookies = []
   const legacy = createServer(async (req, res) => {
     if (req.url === '/uploads/fixture.txt') return res.end('preserved media')
     res.setHeader('content-type', 'application/json')
-    if (req.url?.startsWith('/api/projects')) {
-      if (req.url.includes('status=DRAFT')) draftCookies.push(req.headers.cookie)
-      return res.end(JSON.stringify([]))
-    }
     if (req.url === '/api/upload' && req.method === 'POST') {
       const chunks = []
       for await (const chunk of req) chunks.push(chunk)
@@ -114,6 +120,14 @@ test('Nuxt logs in and out with Nest and forwards the admin session during SSR',
     assert.ok(home.body.includes(title), `missing SSR title on ${path}`)
   }
 
+  const catalogue = await send(socket, '/api/technologies')
+  assert.deepEqual(JSON.parse(catalogue.body), technologies)
+  for (const [path, title] of [['/projects', 'Projet témoin SSR'], ['/en/projects', 'SSR fixture project']]) {
+    const page = await send(socket, path)
+    assert.equal(page.status, 200)
+    assert.ok(page.body.includes(title))
+  }
+
   const json = JSON.stringify({ email: user.email, password })
   const login = await send(socket, '/api/auth/login', {
     method: 'POST',
@@ -140,8 +154,7 @@ test('Nuxt logs in and out with Nest and forwards the admin session during SSR',
     assert.equal(authenticated.headers.location, admin)
     assert.equal((await send(socket, admin, { headers: { cookie } })).status, 200)
   }
-  assert.equal(draftCookies.length, 2)
-  assert.ok(draftCookies.every(received => received === cookie))
+  assert.equal(projectList.mock.calls.filter(call => call.arguments[0].status === 'DRAFT').length, 2)
   const invalid = await send(socket, '/admin', { headers: { cookie: 'auth_token=invalid' } })
   assert.equal(invalid.headers.location, '/admin/login')
   assert.match(invalid.headers['set-cookie'][0], /^auth_token=; Path=\/; Max-Age=0/)

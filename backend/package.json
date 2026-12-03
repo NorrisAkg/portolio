@@ -12,7 +12,7 @@
     "db:validate": "prisma validate",
     "test:mysql": "node --test test/mysql.integration.mjs",
     "lint": "eslint .",
-    "dev:transition": "pnpm build && ARTICLE_SOURCE=legacy-postgres AUTH_ACCOUNT_SOURCE=legacy-postgres HOST=127.0.0.1 PORT=3001 node --env-file-if-exists=../.env --watch dist/main.js",
+    "dev:transition": "pnpm build && PROJECT_SOURCE=legacy-postgres ARTICLE_SOURCE=legacy-postgres AUTH_ACCOUNT_SOURCE=legacy-postgres HOST=127.0.0.1 PORT=3001 node --env-file-if-exists=../.env --watch dist/main.js",
     "test:auth:postgres": "node --test test/auth-postgres.integration.mjs"
   },
   "dependencies": {
