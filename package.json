@@ -3,15 +3,18 @@
   "type": "module",
   "private": true,
   "scripts": {
-    "build": "nuxt build",
-    "dev": "nuxt dev",
-    "generate": "nuxt generate",
-    "preview": "nuxt preview",
-    "lint": "eslint .",
-    "lint:fix": "eslint . --fix",
-    "typecheck": "nuxt typecheck",
+    "dev": "pnpm --filter @portfolio/frontend dev",
+    "dev:backend": "pnpm --filter @portfolio/backend dev",
+    "dev:legacy": "pnpm db:generate:legacy && nuxt dev --host 127.0.0.1 --port 3002",
+    "build": "pnpm -r build",
+    "build:legacy": "pnpm db:generate:legacy && nuxt build",
+    "preview": "pnpm --filter @portfolio/frontend preview",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "pnpm -r lint",
+    "lint:fix": "pnpm --filter @portfolio/frontend lint:fix",
+    "test": "pnpm -r test",
     "db:seed": "npx tsx prisma/seed.ts",
-    "postinstall": "nuxt prepare"
+    "db:generate:legacy": "pnpm --dir backend exec prisma generate --config prisma.config.ts --schema ../prisma/schema.prisma"
   },
   "prisma": {
     "seed": "npx tsx prisma/seed.ts"
@@ -48,5 +51,6 @@
     "eslint": "^10.4.0",
     "typescript": "^6.0.3",
     "vue-tsc": "^3.3.1"
-  }
+  },
+  "packageManager": "pnpm@10.22.0"
 }

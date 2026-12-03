@@ -1,4 +1,4 @@
-import type { AdminUser } from '../../shared/types/user'
+import type { AdminUser } from '#shared/types/user'
 
 export const useAuth = () => {
   const user = useState<AdminUser | null>('auth-user', () => null)

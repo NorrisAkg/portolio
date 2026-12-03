@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ArticleProps, PaginatedResult } from '../../../shared/types/article'
+import type { ArticleProps, PaginatedResult } from '#shared/types/article'
 
 const { locale } = useI18n()
 const localePath = useLocalePath()

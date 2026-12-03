@@ -7,17 +7,17 @@ export default defineNuxtRouteMiddleware(async (to) => {
     await fetchMe()
   }
 
-  const path = to.path
-  // Check if path is related to admin
-  const isAdminPath = path.match(/\b\/admin\b/)
-  const isLoginPage = path.match(/\b\/admin\/login\b/)
+  const path = to.path.replace(/\/$/, '')
+  const adminPath = localePath('/admin')
+  const isAdminPath = path === adminPath || path.startsWith(`${adminPath}/`)
+  const isLoginPage = path === localePath('/admin/login')
 
   if (isAdminPath) {
     if (!isLoginPage && !user.value) {
       return navigateTo(localePath('/admin/login'))
     }
     if (isLoginPage && user.value) {
-      return navigateTo(localePath('/admin'))
+      return navigateTo(adminPath)
     }
   }
 })

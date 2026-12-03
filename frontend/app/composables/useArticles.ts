@@ -1,4 +1,4 @@
-import type { ArticleProps, PaginatedResult } from '../../shared/types/article'
+import type { ArticleProps, PaginatedResult } from '#shared/types/article'
 
 export interface MappedArticle {
   id: string
