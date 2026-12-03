@@ -43,3 +43,11 @@ Configurer la même valeur explicite de `JWT_SECRET` pour NestJS et Nitro afin q
 ## Reprise des données
 
 La bascule doit reprendre les comptes et leurs empreintes de mot de passe, les articles et projets dans les deux langues, les taxonomies et relations, et les fichiers existants avec leurs chemins. Avant une répétition de reprise, exporter une copie autorisée, comparer les longueurs des champs à celles du schéma MySQL et vérifier les contraintes d’unicité. Contrôler les volumes, UUID, relations et références médias après import, puis tester la connexion et les parcours de lecture avec les copies. La base PostgreSQL et le stockage d’origine servent de référence jusqu’à validation de ces contrôles.
+
+### Répétition PostgreSQL → MySQL 8 (MIG-07)
+
+Depuis la racine, construire les clients avec `pnpm --filter @portfolio/backend build`. Fournir au processus `PORTFOLIO_COPY_PG_URL` via l’environnement, avec une connexion PostgreSQL locale autorisée et l’accès en lecture au schéma `public`. Pour un export, utiliser l’URL de sa restauration locale. `PORTFOLIO_COPY_UPLOAD_DIR` permet de sélectionner les fichiers associés à cette copie. Sa valeur par défaut est `public/uploads/`.
+
+Exécuter `bash backend/scripts/rehearse-mysql.sh` avec les binaires `mysqld` et `mysql` de MySQL 8. Le script crée une instance privée sous `/tmp`, accessible par socket Unix, puis y applique le schéma initial du dépôt. La source est lue dans une seule transaction PostgreSQL en lecture seule, en isolation `REPEATABLE READ`.
+
+Le tableau compare les volumes, les identifiants et toutes les valeurs relues depuis MySQL pour les sept modèles Prisma et les deux tables de liaison. Cela inclut les empreintes de mot de passe, les traductions, les clés étrangères et les chaînes contenant les URL. Le bilan détaille les traductions FR/EN, compare les fichiers copiés par SHA-256 et compte les couvertures `/uploads/` introuvables. Une différence fait échouer la commande. Les sorties contiennent uniquement des agrégats. La transaction MySQL est annulée et les copies temporaires sont supprimées à la fin.
