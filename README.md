@@ -51,3 +51,19 @@ Depuis la racine, construire les clients avec `pnpm --filter @portfolio/backend 
 Exécuter `bash backend/scripts/rehearse-mysql.sh` avec les binaires `mysqld` et `mysql` de MySQL 8. Le script crée une instance privée sous `/tmp`, accessible par socket Unix, puis y applique le schéma initial du dépôt. La source est lue dans une seule transaction PostgreSQL en lecture seule, en isolation `REPEATABLE READ`.
 
 Le tableau compare les volumes, les identifiants et toutes les valeurs relues depuis MySQL pour les sept modèles Prisma et les deux tables de liaison. Cela inclut les empreintes de mot de passe, les traductions, les clés étrangères et les chaînes contenant les URL. Le bilan détaille les traductions FR/EN, compare les fichiers copiés par SHA-256 et compte les couvertures `/uploads/` introuvables. Une différence fait échouer la commande. Les sorties contiennent uniquement des agrégats. La transaction MySQL est annulée et les copies temporaires sont supprimées à la fin.
+
+**Résultat du 3 décembre 2026.** Sur un instantané en lecture seule du portfolio local, MySQL 8 a restitué 66 lignes identiques dans neuf tables. Les 42 identifiants et les 24 couples de clés de liaison correspondent à PostgreSQL.
+
+| Données | PostgreSQL | MySQL |
+|---|---:|---:|
+| Comptes (empreinte du mot de passe incluse) | 1 | 1 |
+| Articles | 2 | 2 |
+| Traductions d’articles (2 FR, 2 EN) | 4 | 4 |
+| Projets | 7 | 7 |
+| Traductions de projets (7 FR, 7 EN) | 14 | 14 |
+| Tags | 2 | 2 |
+| Technologies | 12 | 12 |
+| Relations article–tag | 2 | 2 |
+| Relations projet–technologie | 22 | 22 |
+
+Les neuf références de couverture sont identiques. Une référence utilise `/uploads/` et son fichier a la même empreinte SHA-256 sur la copie. La cible temporaire a été supprimée après relecture. La décision de bascule relève de MIG-08.

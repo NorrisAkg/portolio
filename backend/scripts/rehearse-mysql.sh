@@ -9,7 +9,7 @@ socket="$work_dir/mysql.sock"
 pid=''
 cleanup() {
   if [[ -n "$pid" ]]; then
-    kill -TERM "$pid" 2>/dev/null || true
+    mysqladmin --no-defaults --socket="$socket" -u root shutdown 2>/dev/null || kill -TERM "$pid" 2>/dev/null || true
     wait "$pid" || true
   fi
   rm -r -- "$work_dir"
