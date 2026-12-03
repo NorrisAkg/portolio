@@ -11,7 +11,7 @@ const props = withDefaults(
   {
     modelValue: '',
     label: "Image de couverture",
-    helpText: 'Glissez-déposez une image ou cliquez pour parcourir (JPG, PNG, WebP, SVG jusqu\'à 10 Mo)',
+    helpText: 'Glissez-déposez une image ou cliquez pour parcourir (JPG, PNG, WebP, GIF jusqu\'à 10 Mo)',
     placeholder: 'https://images.unsplash.com/... ou /uploads/...',
   }
 )
@@ -49,8 +49,8 @@ const handleFileChange = (e: Event) => {
 const uploadFile = async (file: File) => {
   uploadError.value = ''
   
-  if (!file.type.startsWith('image/')) {
-    uploadError.value = 'Le fichier sélectionné doit être une image (JPG, PNG, WebP, SVG, GIF).'
+  if (!['image/png', 'image/jpeg', 'image/webp', 'image/gif'].includes(file.type)) {
+    uploadError.value = 'Le fichier sélectionné doit être une image (JPG, PNG, WebP, GIF).'
     return
   }
 
@@ -132,7 +132,7 @@ const isPreviewable = computed(() => {
     <input
       ref="fileInputRef"
       type="file"
-      accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml"
+      accept="image/png,image/jpeg,image/webp,image/gif"
       class="hidden"
       @change="handleFileChange"
     />

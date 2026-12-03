@@ -85,6 +85,8 @@
     "heading": "Vous avez un projet en tête ?",
     "subtitle": "Une conversation de 30 minutes pour comprendre votre situation. Sans engagement.",
     "formName": "Nom",
+    "sent": "Message envoyé.",
+    "failed": "Envoi impossible. Veuillez réessayer.",
     "formNamePlaceholder": "Marie Dupont",
     "formEmail": "Email",
     "formEmailPlaceholder": "marie{'@'}entreprise.com",

@@ -12,14 +12,25 @@ import { AuthService } from './auth/auth.service.js'
 import { DatabaseService } from './database.service.js'
 import { HealthController } from './health.controller.js'
 
+import type { NestExpressApplication } from '@nestjs/platform-express'
+import { ContactController } from './contact.controller.js'
+import { MediaAdminGuard, MediaController, mediaDirectory } from './media.controller.js'
+
 @Module({
-  controllers: [ProjectsController, TechnologiesController, ArticlesController, AuthController, HealthController],
-  providers: [ContentDatabase, ProjectStore, ArticleStore, AuthAccounts, AuthService, DatabaseService],
+  controllers: [ContactController, MediaController, ProjectsController, TechnologiesController, ArticlesController, AuthController, HealthController],
+  providers: [MediaAdminGuard, ContentDatabase, ProjectStore, ArticleStore, AuthAccounts, AuthService, DatabaseService],
 })
 class AppModule {}
 
 export async function createApp() {
-  const app = await NestFactory.create(AppModule)
+  const app = await NestFactory.create<NestExpressApplication>(AppModule)
+  app.useStaticAssets(mediaDirectory(), {
+    prefix: '/uploads/', index: false, redirect: false,
+    setHeaders(response) {
+      response.setHeader('X-Content-Type-Options', 'nosniff')
+      response.setHeader('Content-Security-Policy', "sandbox; default-src 'none'; style-src 'unsafe-inline'")
+    },
+  })
   app.setGlobalPrefix('api')
   return app
 }

@@ -10,11 +10,17 @@ Avec Node.js 22.17.1 et pnpm 10.22.0, lancer `pnpm install --frozen-lockfile`. D
 |---|---|---|
 | `pnpm dev` | `http://localhost:3000` | Nuxt SSR, vitrine FR/EN, administration |
 | `pnpm dev:backend` | `http://127.0.0.1:3001` | NestJS, authentification des comptes PostgreSQL existants |
-| `pnpm dev:legacy` | `http://127.0.0.1:3002` | API Nitro, PostgreSQL et fichiers existants dans `public/uploads/` |
+| `pnpm dev:legacy` | `http://127.0.0.1:3002` | API Nitro historique |
 
 Les valeurs de configuration des deux nouvelles applications sont décrites dans `frontend/.env.example` et `backend/.env.example`. Chaque service utilise son propre environnement. Les origines internes de Nuxt peuvent être définies avec `NUXT_NEST_ORIGIN` et `NUXT_LEGACY_ORIGIN`. Les appels API et les images restent sur l’origine du frontend dans le navigateur.
 
-`GET /api/health`, `/api/auth/*`, `/api/articles`, `/api/projects` et `/api/technologies` sur Nuxt passent par NestJS. Les autres routes métier et `/uploads/*` passent encore par Nitro. `GET /api/health/ready` sur NestJS vérifie sa connexion à MySQL via `DATABASE_URL`. La migration initiale se trouve dans `backend/prisma/migrations/`. Son application est soumise à validation pour la base choisie.
+`GET /api/health`, `/api/auth/*`, `/api/articles`, `/api/projects` et `/api/technologies` sur Nuxt passent par NestJS. `POST /api/contact`, `POST /api/upload` et `/uploads/*` passent également par NestJS. `GET /api/health/ready` sur NestJS vérifie sa connexion à MySQL via `DATABASE_URL`. La migration initiale se trouve dans `backend/prisma/migrations/`. Son application est soumise à validation pour la base choisie.
+
+### Contact et médias
+
+NestJS utilise `SMTP_HOST`, `SMTP_PORT` (587 par défaut, TLS implicite sur 465), `SMTP_USER`, `SMTP_PASS` et `SMTP_FROM`. Le destinataire est défini par `CONTACT_EMAIL` ou, à défaut, `SMTP_TO`. Nuxt confirme l’envoi après acceptation par le serveur SMTP.
+
+Le stockage par défaut est le dossier existant `public/uploads/` à la racine du dépôt. En déploiement séparé, monter ce même répertoire sur un volume persistant accessible en lecture et écriture par NestJS et définir `UPLOAD_DIR` avec son chemin absolu. Les URL publiques restent sous `/uploads/`. Les administrateurs peuvent ajouter des images JPEG, PNG, WebP et GIF jusqu’à 10 Mio.
 
 ### Articles et projets pendant la transition
 
@@ -30,7 +36,7 @@ Configurer la même valeur explicite de `JWT_SECRET` pour NestJS et Nitro afin q
 
 - `pnpm build` construit Nuxt et NestJS. `pnpm build:legacy` construit l’API transitoire.
 - `pnpm lint`, `pnpm typecheck` et `pnpm test` vérifient le socle.
-- `pnpm --filter @portfolio/frontend test:integration` vérifie la connexion, la déconnexion et le SSR des deux locales avec le vrai NestJS et une doublure de l’API Nitro.
+- `pnpm --filter @portfolio/frontend test:integration` vérifie la connexion, la déconnexion et le SSR des deux locales avec NestJS, puis le formulaire avec un SMTP simulé et les images avec un stockage temporaire.
 - `pnpm --filter @portfolio/backend test:auth:postgres` teste la connexion sur un PostgreSQL jetable via `PORTFOLIO_TEST_AUTH_DATABASE_URL`. Le test requiert une base locale `portfolio_test_…`, la table `public.users` et le rôle `portfolio_auth_reader` autorisé à la lire.
 - `pnpm --filter @portfolio/backend test:mysql` vérifie le schéma et la persistance sur une instance de test MySQL déjà initialisée. Configurer `PORTFOLIO_TEST_DATABASE_URL` vers une base locale distincte nommée `portfolio_test_…`. Les fixtures sont écrites dans une transaction annulée en fin de test.
 

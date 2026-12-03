@@ -1,3 +1,3 @@
 export default defineEventHandler(event => {
-  return forwardToOrigin(event, useRuntimeConfig(event).legacyOrigin)
+  return forwardToOrigin(event, useRuntimeConfig(event).nestOrigin)
 })

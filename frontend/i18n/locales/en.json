@@ -85,6 +85,8 @@
     "heading": "Have a project in mind?",
     "subtitle": "A 30-minute conversation to understand your situation. No strings.",
     "formName": "Name",
+    "sent": "Message sent.",
+    "failed": "Unable to send your message. Please try again.",
     "formNamePlaceholder": "Marie Dupont",
     "formEmail": "Email",
     "formEmailPlaceholder": "marie{'@'}company.com",

@@ -1,6 +1,5 @@
 <script setup lang="ts">
-const { t } = useI18n()
-const toast = useToast()
+const feedback = ref<'sent' | 'failed' | null>(null)
 
 const name = ref('')
 const email = ref('')
@@ -9,9 +8,11 @@ const submitting = ref(false)
 
 const handleSubmit = async (e: Event) => {
   e.preventDefault()
+  if (submitting.value) return
+  feedback.value = null
   submitting.value = true
   try {
-    await $fetch('/api/contact', {
+    const result = await $fetch<{ sent: boolean }>('/api/contact', {
       method: 'POST',
       body: {
         name: name.value,
@@ -19,12 +20,16 @@ const handleSubmit = async (e: Event) => {
         message: message.value,
       },
     })
+    if (!result.sent) {
+      feedback.value = 'failed'
+      return
+    }
     name.value = ''
     email.value = ''
     message.value = ''
-    toast.add({ title: t('contact.heading'), description: '✓ Message envoyé — je vous réponds au plus vite.' })
+    feedback.value = 'sent'
   } catch {
-    toast.add({ title: 'Erreur', description: 'Impossible d\'envoyer le message. Veuillez réessayer.' })
+    feedback.value = 'failed'
   } finally {
     submitting.value = false
   }
@@ -93,6 +98,7 @@ const handleSubmit = async (e: Event) => {
             >
               {{ $t('contact.submit') }} <AppIcon name="send" />
             </button>
+            <p v-if="feedback" role="status">{{ $t(feedback === 'sent' ? 'contact.sent' : 'contact.failed') }}</p>
           </form>
         </AppReveal>
 

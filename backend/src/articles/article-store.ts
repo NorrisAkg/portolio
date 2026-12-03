@@ -7,7 +7,8 @@ const translation = z.object({
   description: z.string(), content: z.string(),
 })
 const translations = z.array(translation).min(1).refine(rows => new Set(rows.map(row => row.locale)).size === rows.length)
-export const createBody = z.object({ image: z.url().nullable().optional(), translations })
+const coverImage = z.union([z.url({ protocol: /^https?$/ }), z.string().regex(/^\/uploads\/[\w.-]+\.(?:png|jpe?g|webp|gif|svg)$/i)])
+export const createBody = z.object({ image: coverImage.nullable().optional(), translations })
 export const patchBody = createBody.partial().extend({ translations: z.union([translations, z.tuple([])]).optional() })
 export const listQuery = z.object({
   status: z.enum(['PUBLISHED', 'DRAFT']).default('PUBLISHED'),

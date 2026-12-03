@@ -1,22 +1,17 @@
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
-import { mkdtemp, rm } from 'node:fs/promises'
-import { createServer, request } from 'node:http'
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { request } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
+import { checkContact } from './smtp-fixture.mjs'
 import bcrypt from 'bcryptjs'
 import { createApp } from '../../../backend/dist/app.js'
 import { ProjectStore } from '../../../backend/dist/projects/project-store.js'
 import { ArticleStore } from '../../../backend/dist/articles/article-store.js'
 import { AuthAccounts } from '../../../backend/dist/auth/auth-accounts.js'
-
-async function listen(server) {
-  server.listen(0, '127.0.0.1')
-  await once(server, 'listening')
-  return `http://127.0.0.1:${server.address().port}`
-}
 
 function send(socketPath, path, options = {}) {
   return new Promise((resolve, reject) => {
@@ -24,7 +19,7 @@ function send(socketPath, path, options = {}) {
       try {
         const chunks = []
         for await (const chunk of res) chunks.push(chunk)
-        resolve({ status: res.statusCode, headers: res.headers, body: Buffer.concat(chunks).toString('utf8') })
+        resolve({ status: res.statusCode, headers: res.headers, bytes: Buffer.concat(chunks), body: Buffer.concat(chunks).toString('utf8') })
       } catch (error) {
         reject(error)
       }
@@ -35,7 +30,7 @@ function send(socketPath, path, options = {}) {
 }
 
 const article = {
-  id: 'integration-article',
+  id: '86bd9918-1d06-4413-8fc3-218376666942',
   createdAt: '2026-01-01T00:00:00.000Z',
   status: 'PUBLISHED',
   translations: [
@@ -54,6 +49,14 @@ test('Nuxt logs in and out with Nest and forwards the admin session during SSR',
   const user = { id: 'existing-account', email: 'admin@example.invalid' }
   const password = 'fixture password'
   const stored = { ...user, password: bcrypt.hashSync(password, 4) }
+  const dir = await mkdtemp(join(tmpdir(), 'portfolio-routing-'))
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGMQaPgPAAIzAZDtHsO2AAAAAElFTkSuQmCC', 'base64')
+  const uploads = join(dir, 'uploads')
+  await mkdir(uploads)
+  await writeFile(join(uploads, 'existing.png'), png)
+  process.env.UPLOAD_DIR = uploads
+  t.after(() => { delete process.env.UPLOAD_DIR })
+  article.image = '/uploads/existing.png'
   const nest = await createApp()
   t.after(() => nest.close())
   const accounts = nest.get(AuthAccounts)
@@ -62,6 +65,8 @@ test('Nuxt logs in and out with Nest and forwards the admin session during SSR',
   t.mock.method(nest.get(ArticleStore), 'list', async ({ page, limit }) => ({
     data: [article], meta: { total: 1, page, limit, totalPages: 1 },
   }))
+  t.mock.method(nest.get(ArticleStore), 'detail', async () => article)
+  t.mock.method(nest.get(ArticleStore), 'update', async (_id, patch) => Object.assign(article, patch))
   const projects = nest.get(ProjectStore)
   const technologies = [{ id: 'tech', name: 'SSR technology', slug: 'tech', icon: null }]
   t.mock.method(projects, 'technologies', async () => technologies)
@@ -74,28 +79,13 @@ test('Nuxt logs in and out with Nest and forwards the admin session during SSR',
   }])
   await nest.listen(0, '127.0.0.1')
 
-  const legacy = createServer(async (req, res) => {
-    if (req.url === '/uploads/fixture.txt') return res.end('preserved media')
-    res.setHeader('content-type', 'application/json')
-    if (req.url === '/api/upload' && req.method === 'POST') {
-      const chunks = []
-      for await (const chunk of req) chunks.push(chunk)
-      return res.end(JSON.stringify({ body: Buffer.concat(chunks).toString(), type: req.headers['content-type'] }))
-    }
-    res.statusCode = 404
-    res.end('{}')
-  })
-  const legacyOrigin = await listen(legacy)
-  t.after(() => new Promise(resolve => legacy.close(resolve)))
-
-  const dir = await mkdtemp(join(tmpdir(), 'portfolio-routing-'))
   const socket = join(dir, 'frontend.sock')
   const app = spawn(process.execPath, ['.output/server/index.mjs'], {
     env: {
       ...process.env,
       NITRO_UNIX_SOCKET: socket,
       NUXT_NEST_ORIGIN: await nest.getUrl(),
-      NUXT_LEGACY_ORIGIN: legacyOrigin,
+      NUXT_LEGACY_ORIGIN: 'http://127.0.0.1:1',
     },
     stdio: ['ignore', 'pipe', 'inherit'],
   })
@@ -127,6 +117,12 @@ test('Nuxt logs in and out with Nest and forwards the admin session during SSR',
     assert.equal(page.status, 200)
     assert.ok(page.body.includes(title))
   }
+
+  await t.test('contact through Nuxt delivers to simulated SMTP and reports failure', async t => {
+    await checkContact(t, payload => send(socket, '/api/contact', {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload),
+    }))
+  })
 
   const json = JSON.stringify({ email: user.email, password })
   const login = await send(socket, '/api/auth/login', {
@@ -160,24 +156,42 @@ test('Nuxt logs in and out with Nest and forwards the admin session during SSR',
   assert.match(invalid.headers['set-cookie'][0], /^auth_token=; Path=\/; Max-Age=0/)
   assert.equal(invalid.headers['cache-control'], 'private, no-store')
 
+  const type = 'multipart/form-data; boundary=fixture'
+  const multipart = (bytes) => Buffer.concat([
+    Buffer.from('--fixture\r\nContent-Disposition: form-data; name="file"; filename="cover.png"\r\nContent-Type: image/png\r\n\r\n'),
+    bytes, Buffer.from('\r\n--fixture--\r\n'),
+  ])
+  const upload = (bytes, session) => send(socket, '/api/upload', {
+    method: 'POST', headers: { 'content-type': type, ...(session && { cookie: session }) }, body: multipart(bytes),
+  })
+  assert.equal((await upload(png)).status, 401)
+  assert.equal((await upload(Buffer.from('invalid image'), cookie)).status, 400)
+  assert.equal((await upload(Buffer.alloc(10 * 1024 * 1024 + 1), cookie)).status, 413)
+  const result = await upload(png, cookie)
+  assert.equal(result.status, 200)
+  const saved = JSON.parse(result.body)
+  assert.equal(saved.mimeType, 'image/png')
+  assert.equal(saved.size, png.length)
+  assert.match(saved.filename, /^[\w-]+\.png$/)
+  assert.equal(saved.url, `/uploads/${saved.filename}`)
+  for (const path of ['/uploads/existing.png', saved.url]) {
+    const updated = await send(socket, `/api/articles/${article.id}`, {
+      method: 'PATCH', headers: { cookie, 'content-type': 'application/json' }, body: JSON.stringify({ image: path }),
+    })
+    assert.equal(updated.status, 200)
+    const home = await send(socket, '/blog/article-temoin-ssr')
+    assert.equal(home.status, 200)
+    assert.ok(home.body.includes(`src="${path}"`), 'cover rendered during SSR')
+    const image = await send(socket, path)
+    assert.equal(image.status, 200)
+    assert.equal(image.headers['content-type'], 'image/png')
+    assert.deepEqual(image.bytes, png)
+  }
+
   const logout = await send(socket, '/api/auth/logout', { method: 'POST', headers: { cookie } })
   assert.equal(logout.status, 200)
   assert.deepEqual(JSON.parse(logout.body), { success: true })
   assert.match(logout.headers['set-cookie'][0], /^auth_token=; Path=\/; Max-Age=0/)
   assert.equal(JSON.parse((await send(socket, '/api/auth/me')).body), null)
   assert.equal((await send(socket, '/admin')).headers.location, '/admin/login')
-
-  const body = '--fixture\r\nContent-Disposition: form-data; name="file"; filename="fixture.txt"\r\n\r\nfixture\r\n--fixture--\r\n'
-  const type = 'multipart/form-data; boundary=fixture'
-  const upload = await send(socket, '/api/upload', {
-    method: 'POST',
-    headers: { 'content-type': type, 'content-length': Buffer.byteLength(body) },
-    body,
-  })
-  assert.equal(upload.status, 200)
-  assert.deepEqual(JSON.parse(upload.body), { body, type })
-
-  const media = await send(socket, '/uploads/fixture.txt')
-  assert.equal(media.status, 200)
-  assert.equal(media.body, 'preserved media')
 })

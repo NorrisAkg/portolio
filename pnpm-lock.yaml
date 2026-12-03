@@ -120,9 +120,15 @@ importers:
       bcryptjs:
         specifier: ^3.0.3
         version: 3.0.3
+      file-type:
+        specifier: 21.3.4
+        version: 21.3.4
       jsonwebtoken:
         specifier: ^9.0.3
         version: 9.0.3
+      nodemailer:
+        specifier: ^7.0.13
+        version: 7.0.13
       pg:
         specifier: ^8.22.0
         version: 8.22.0
@@ -142,6 +148,9 @@ importers:
       '@types/node':
         specifier: ^22.0.0
         version: 22.20.4
+      '@types/nodemailer':
+        specifier: ^7.0.12
+        version: 7.0.12
       '@types/pg':
         specifier: ^8.20.0
         version: 8.20.0

@@ -90,6 +90,14 @@ const articleUrl = computed(() =>
   `https://norrisakogbede.com${locale.value === 'en' ? '/en' : ''}/blog/${article.value?.slug ?? ''}`,
 )
 
+const coverUrl = computed(() => {
+  const cover = article.value?.cover
+  if (!cover) return '/og-default.png'
+  if (/^https?:\/\//i.test(cover)) return cover
+  const path = cover.startsWith('/uploads/') ? cover : `/images/${cover}`
+  return `https://norrisakogbede.com${path}`
+})
+
 useSeoMeta({
   title: computed(() => article.value?.title ?? 'Article'),
   description: computed(() => article.value?.excerpt ?? ''),
@@ -97,18 +105,10 @@ useSeoMeta({
   ogTitle: computed(() => article.value ? `${article.value.title} — Norris Akogbede` : 'Article'),
   ogDescription: computed(() => article.value?.excerpt ?? ''),
   ogUrl: articleUrl,
-  ogImage: computed(() =>
-    article.value?.cover
-      ? `https://norrisakogbede.com/images/${article.value.cover}`
-      : '/og-default.png',
-  ),
+  ogImage: coverUrl,
   twitterTitle: computed(() => article.value?.title ?? 'Article'),
   twitterDescription: computed(() => article.value?.excerpt ?? ''),
-  twitterImage: computed(() =>
-    article.value?.cover
-      ? `https://norrisakogbede.com/images/${article.value.cover}`
-      : '/og-default.png',
-  ),
+  twitterImage: coverUrl,
 })
 </script>
 
