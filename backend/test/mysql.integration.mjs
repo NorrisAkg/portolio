@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
+import bcrypt from 'bcryptjs'
+import { DatabaseService } from '../dist/database.service.js'
 import { PrismaMariaDb } from '@prisma/adapter-mariadb'
 import { PrismaClient } from '../dist/generated/prisma/client.js'
 import { createApp } from '../dist/app.js'
@@ -65,18 +67,22 @@ test('preserves bilingual contents, relations and identifiers in MySQL', async (
       assert.equal(project.translations[0].content, content)
       assert.equal(project.technologies.length, 1)
       throw rollback
-    }), error => error === rollback)
+    }, { timeout: 30000 }), error => error === rollback)
   } finally {
     await prisma.$disconnect()
   }
 })
 
-test('reports Nest readiness against the isolated MySQL instance', async (t) => {
+test('checks readiness and authenticates from a bcrypt hash stored in MySQL', async (t) => {
   const configuredUrl = process.env.DATABASE_URL
+  const configuredSecret = process.env.JWT_SECRET
   process.env.DATABASE_URL = testDatabaseUrl()
+  process.env.JWT_SECRET = randomUUID()
   t.after(() => {
     if (configuredUrl === undefined) delete process.env.DATABASE_URL
     else process.env.DATABASE_URL = configuredUrl
+    if (configuredSecret === undefined) delete process.env.JWT_SECRET
+    else process.env.JWT_SECRET = configuredSecret
   })
 
   const app = await createApp()
@@ -86,4 +92,22 @@ test('reports Nest readiness against the isolated MySQL instance', async (t) => 
   const response = await fetch(new URL('/api/health/ready', await app.getUrl()))
   assert.equal(response.status, 200)
   assert.deepEqual(await response.json(), { status: 'ok' })
+
+  const db = app.get(DatabaseService).getClient()
+  const id = randomUUID()
+  const email = id + '@example.invalid'
+  const password = 'fixture password'
+  await db.user.create({ data: { id, email, password: await bcrypt.hash(password, 4) } })
+  try {
+    const login = await fetch(new URL('/api/auth/login', await app.getUrl()), {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email, password }),
+    })
+    assert.equal(login.status, 200)
+    assert.deepEqual(await login.json(), { user: { id, email } })
+    assert.match(login.headers.get('set-cookie'), /^auth_token=.+HttpOnly/)
+  } finally {
+    await db.user.delete({ where: { id } })
+  }
 })

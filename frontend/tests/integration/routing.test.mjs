@@ -85,7 +85,6 @@ test('Nuxt logs in and out with Nest and forwards the admin session during SSR',
       ...process.env,
       NITRO_UNIX_SOCKET: socket,
       NUXT_NEST_ORIGIN: await nest.getUrl(),
-      NUXT_LEGACY_ORIGIN: 'http://127.0.0.1:1',
     },
     stdio: ['ignore', 'pipe', 'inherit'],
   })
@@ -99,6 +98,8 @@ test('Nuxt logs in and out with Nest and forwards the admin session during SSR',
     once(app.stdout, 'data'),
     exit.then(([code]) => { throw new Error(`Nuxt exited before starting: ${code}`) }),
   ])
+
+  assert.equal((await send(socket, '/api/route-inconnue')).status, 404)
 
   const health = await send(socket, '/api/health')
   assert.equal(health.status, 200)

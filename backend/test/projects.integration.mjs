@@ -2,9 +2,7 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 import jwt from 'jsonwebtoken'
-import { PrismaPg } from '@prisma/adapter-pg'
 import { PrismaMariaDb } from '@prisma/adapter-mariadb'
-import { PrismaClient as Postgres } from '@prisma/client'
 import { PrismaClient as MySQL } from '../dist/generated/prisma/client.js'
 import { createApp } from '../dist/app.js'
 import { AuthAccounts } from '../dist/auth/auth-accounts.js'
@@ -13,16 +11,9 @@ test('serves existing bilingual projects, enforces draft access and updates tech
   const url = new URL(process.env.PORTFOLIO_TEST_PROJECTS_URL)
   assert.equal(url.hostname, '127.0.0.1')
   assert.match(url.pathname, /^\/portfolio_test_projects[a-z0-9_]*$/)
-  assert.ok(['postgresql:', 'mysql:'].includes(url.protocol))
-  const postgres = url.protocol === 'postgresql:'
-  const client = postgres ? new Postgres({ adapter: new PrismaPg({ connectionString: url.href }) })
-    : new MySQL({ adapter: new PrismaMariaDb(url.href) })
-  if (postgres) process.env.PROJECTS_LEGACY_DATABASE_URL = url.href
-  else {
-    delete process.env.PROJECTS_LEGACY_DATABASE_URL
-    delete process.env.PROJECT_SOURCE
-    process.env.DATABASE_URL = url.href
-  }
+  assert.equal(url.protocol, 'mysql:')
+  const client = new MySQL({ adapter: new PrismaMariaDb(url.href) })
+  process.env.DATABASE_URL = url.href
   process.env.JWT_SECRET = randomUUID()
   const id = randomUUID()
   const translations = ['fr', 'en'].map(locale => ({

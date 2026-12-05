@@ -5,7 +5,6 @@ export default defineNuxtConfig({
   dir: { shared: '../shared' },
   runtimeConfig: {
     nestOrigin: 'http://127.0.0.1:3001',
-    legacyOrigin: 'http://127.0.0.1:3002',
   },
 
   app: {

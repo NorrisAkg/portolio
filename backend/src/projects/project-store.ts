@@ -45,11 +45,11 @@ export class ProjectStore {
   constructor(private readonly database: ContentDatabase) {}
 
   private run<T>(work: (projects: Projects) => Promise<T>) {
-    return this.database.run('projects', tx => work(tx.project))
+    return this.database.run(tx => work(tx.project))
   }
 
   technologies() {
-    return this.database.run('projects', tx => {
+    return this.database.run(tx => {
       const technologies: { findMany(args: { orderBy: { name: 'asc' } }): Promise<{ id: string; name: string }[]> } = tx.technology
       return technologies.findMany({ orderBy: { name: 'asc' } })
     })

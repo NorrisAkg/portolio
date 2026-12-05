@@ -4,20 +4,13 @@
   "private": true,
   "scripts": {
     "dev": "pnpm --filter @portfolio/frontend dev",
-    "dev:backend": "pnpm --filter @portfolio/backend dev:transition",
-    "dev:legacy": "pnpm db:generate:legacy && nuxt dev --host 127.0.0.1 --port 3002",
+    "dev:backend": "pnpm --filter @portfolio/backend dev",
     "build": "pnpm -r build",
-    "build:legacy": "pnpm db:generate:legacy && nuxt build",
     "preview": "pnpm --filter @portfolio/frontend preview",
     "typecheck": "pnpm -r typecheck",
     "lint": "pnpm -r lint",
     "lint:fix": "pnpm --filter @portfolio/frontend lint:fix",
-    "test": "pnpm -r test",
-    "db:seed": "npx tsx prisma/seed.ts",
-    "db:generate:legacy": "pnpm --dir backend exec prisma generate --config prisma.config.ts --schema ../prisma/schema.prisma"
-  },
-  "prisma": {
-    "seed": "npx tsx prisma/seed.ts"
+    "test": "pnpm -r test"
   },
   "dependencies": {
     "@nuxt/icon": "^2.2.2",

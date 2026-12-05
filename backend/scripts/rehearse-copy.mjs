@@ -73,10 +73,16 @@ async function run() {
   // Explicit endpoints only. A PostgreSQL repeatable-read snapshot is the logical copy.
   const pgUrl = new URL(process.env.PORTFOLIO_COPY_PG_URL)
   if (!['postgres:', 'postgresql:'].includes(pgUrl.protocol) || !['localhost', '127.0.0.1', '[::1]'].includes(pgUrl.hostname) || pgUrl.search) throw new Error('source')
+  const targetUrl = process.env.PORTFOLIO_IMPORT_MYSQL_URL
   const socket = process.env.PORTFOLIO_COPY_MYSQL_SOCKET
-  if (!socket?.startsWith('/')) throw new Error('target')
+  if (Boolean(targetUrl) === Boolean(socket)) throw new Error('choose one target')
+  if (socket && !socket.startsWith('/')) throw new Error('target socket')
+  if (targetUrl) {
+    const url = new URL(targetUrl)
+    if (url.protocol !== 'mysql:' || !/^\/[a-zA-Z0-9_]+$/.test(url.pathname)) throw new Error('target URL')
+  }
   const pg = new Postgres({ adapter: new PrismaPg({ connectionString: pgUrl.toString(), options: '-c default_transaction_read_only=on' }) })
-  const mysql = new Mysql({ adapter: new PrismaMariaDb({ socketPath: socket, user: 'root', database: 'portfolio_test_mig07', timezone: 'Z' }) })
+  const mysql = new Mysql({ adapter: new PrismaMariaDb(targetUrl || { socketPath: socket, user: 'root', database: 'portfolio_test_mig07', timezone: 'Z' }) })
   const temp = await mkdtemp(join(tmpdir(), 'portfolio-media-copy-'))
   const rollback = new Error('rollback rehearsal')
   try {
@@ -86,8 +92,11 @@ async function run() {
     const mediaDir = process.env.PORTFOLIO_COPY_UPLOAD_DIR || fileURLToPath(new URL('../../public/uploads/', import.meta.url))
     const references = [...data.article, ...data.project].map(row => row.image).filter(Boolean)
     const media = await verifyMedia(resolve(mediaDir), join(temp, 'uploads'), references)
+    if (media.missing) {
+      step = 'résolution des URL /uploads/ sur la copie'
+      throw new Error('missing files')
+    }
     step = 'vérification de la cible MySQL vide'
-    let comparison
     try {
       await mysql.$transaction(async tx => {
         const initial = await snapshot(tx, 'mysql')
@@ -106,20 +115,16 @@ async function run() {
         }
         step = 'relecture MySQL et comparaison'
         const target = await snapshot(tx, 'mysql')
-        comparison = tables.map(table => compare(table, data[table], target[table]))
+        const comparison = tables.map(table => compare(table, data[table], target[table]))
         console.table(comparison)
         if (comparison.some(row => row.postgres !== row.mysql || row.postgres !== row.matchingRows)) throw new Error('difference')
-        throw rollback
+        if (!targetUrl) throw rollback
       }, { isolationLevel: 'Serializable', timeout: 120000 })
     } catch (err) {
       if (err !== rollback) throw err
     }
     const translations = rows => ({ fr: rows.filter(row => row.locale === 'fr').length, en: rows.filter(row => row.locale === 'en').length })
-    console.log(JSON.stringify({ articleTranslations: translations(data.articleTranslation), projectTranslations: translations(data.projectTranslation), media, mysqlRolledBack: true }))
-    if (media.missing) {
-      step = 'résolution des URL /uploads/ sur la copie'
-      throw new Error('missing files')
-    }
+    console.log(JSON.stringify({ articleTranslations: translations(data.articleTranslation), projectTranslations: translations(data.projectTranslation), media, mysqlRolledBack: !targetUrl }))
   } finally {
     await Promise.allSettled([pg.$disconnect(), mysql.$disconnect()])
     await rm(temp, { recursive: true, force: true })

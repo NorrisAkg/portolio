@@ -41,7 +41,7 @@ export class ArticleStore {
   constructor(private readonly database: ContentDatabase) {}
 
   private run<T>(work: (table: ArticleTable) => Promise<T>) {
-    return this.database.run('articles', tx => work(tx.article))
+    return this.database.run(tx => work(tx.article))
   }
 
   list({ status, page, limit }: Query) {
