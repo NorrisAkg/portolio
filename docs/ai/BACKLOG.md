@@ -43,16 +43,16 @@ Résultat sur `feat/MIG-01-nuxt-nest-mysql` le 3 décembre 2026
 
 Le périmètre de reprise inclut les comptes, articles, projets et médias existants. MIG-07 doit vérifier la compatibilité d’une copie des données et fichiers avant la bascule. Les changements dans `server/` et `prisma/` et l’application de migrations sur une autre base restent soumis aux autorisations définies dans `AGENTS.md`.
 
-## Proposition précédente · suspendue par la migration
+## Sprint 1 post-bascule · Stabilisation, Sécurité & Rendu
 
-Le sprint vise à retrouver un build livrable et un premier test reproductible, retirer les identifiants de l’interface publique et réduire le risque porté par le lockfile.
+Le sprint consolide la baseline (build + tests unitaires des mappers UI + lockfile unique `pnpm`), verrouille la non-régression sécurité front/back (`S1-02`, `S1-04`) et rétablit le rendu Markdown `<MDC>` sécurisé, `<UApp>` et la cohérence i18n (`S1-03`, `S1-05`).
 
-### [S1-01] Rétablir une baseline verte · 3 points · 5 × 5 ÷ 3 = 8,33
+### [S1-01 · livré] Rétablir une baseline verte & tester les mappers UI · 3 points · 5 × 5 ÷ 3 = 8,33
 
-En tant que responsable technique, je veux un build de production et une suite minimale de tests afin de vérifier les changements suivants dans un environnement reproductible.
+En tant que responsable technique, je veux un build de production et une suite unitaire couvrant la slugification et les mappers UI d'articles et projets afin de vérifier les changements suivants dans un environnement reproductible.
 
-- **Given** un checkout avec le lockfile pnpm et les dépendances installées, **When** le build, le lint et le typage s’exécutent, **Then** le build produit le bundle Nitro et les trois commandes se terminent avec un code 0.
-- **Given** des cas de slugification issus des formulaires bilingues, **When** le script de test est lancé, **Then** une suite non vide vérifie ces cas sans base réelle.
+- **Given** un checkout avec le lockfile unique `pnpm-lock.yaml` et les dépendances installées, **When** le build, le lint et le typage s’exécutent, **Then** les builds Nuxt/NestJS et les trois commandes se terminent avec un code 0.
+- **Given** des cas de slugification et de mapping bilingue FR/EN (`article-mapper`, `project-mapper`), **When** `pnpm test` est lancé, **Then** `14` tests unitaires frontend + `3` tests backend s'exécutent au vert sans base réelle.
 - Rôles · architect, test-engineer, implementer, reviewer.
 
 ### [S1-02] Retirer les identifiants de la page de connexion · 1 point · 5 × 5 ÷ 1 = 25
@@ -78,7 +78,7 @@ En tant que responsable technique, je veux qualifier les alertes du graphe pnpm 
 | **S2-02** En tant que visiteur, je veux ouvrir le détail d’un projet afin de lire l’étude de cas. | 3 · 4 × 3 ÷ 3 = 4 | **Given** un projet publié, **When** j’ouvre sa carte ou son URL localisée, **Then** son détail s’affiche. Les contenus absents ou inaccessibles produisent l’état prévu. Dépend de S1-04a. | architect, test-engineer, implementer, reviewer |
 | **S2-05** En tant qu’administrateur, je veux parcourir tous les articles afin de gérer ceux au-delà de la première page. | 3 · 4 × 3 ÷ 3 = 4 | **Given** plus d’une page d’articles pour un statut, **When** je change de page, **Then** je peux atteindre chaque article et les actions ciblent les bonnes lignes. | architect, test-engineer, implementer, reviewer |
 | **S1-05** En tant que visiteur, je veux des libellés cohérents afin de lire le portfolio dans la langue choisie. | 2 · 3 × 2 ÷ 2 = 3 | **Given** FR et EN, **When** j’ouvre l’accueil et la liste de projets, **Then** les sections et libellés sont localisés sans numérotation en double. | architect, test-engineer, implementer, reviewer |
-| **S2-06** En tant que mainteneur, je veux un lockfile de référence afin d’obtenir le même graphe de dépendances d’une installation à l’autre. | 1 · 2 × 1 ÷ 1 = 2 | **Given** le choix de pnpm validé et les scripts documentaires vérifiés, **When** une installation gelée est lancée, **Then** un seul lockfile est suivi et l’installation fonctionne. | architect, implementer, reviewer |
+| **S2-06 · livré** En tant que mainteneur, je veux un lockfile de référence afin d’obtenir le même graphe de dépendances d’une installation à l’autre. | 1 · 2 × 1 ÷ 1 = 2 | **Given** le choix de pnpm validé et les scripts documentaires vérifiés, **When** une installation gelée est lancée, **Then** seul `pnpm-lock.yaml` est suivi (`package-lock.json` supprimé, test `lockfile.test.mjs` vert). | architect, implementer, reviewer |
 | **S2-03** En tant que mainteneur, je veux retirer les fixtures et modules confirmés inutilisés afin de simplifier la maintenance. | 2 · 2 × 1 ÷ 2 = 1 | **Given** un inventaire de leurs consommateurs, **When** les éléments inactifs sont retirés, **Then** la suite et le build passent et les routes publiques et admin fonctionnent. | architect, test-engineer, implementer, reviewer |
 | **S2-07** En tant que mainteneur, je veux partager la logique de formulaire répétée afin de faire évoluer création et édition ensemble. | 5 · 2 × 2 ÷ 5 = 0,8 | **Given** les formulaires bilingues actuels, **When** la logique commune est extraite, **Then** la création, l’édition et l’upload conservent leurs comportements observables. | architect, test-engineer, implementer, reviewer |
 
