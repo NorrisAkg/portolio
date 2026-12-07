@@ -141,6 +141,28 @@ test('Nuxt logs in and out with Nest and forwards the admin session during SSR',
   assert.equal(session.status, 200)
   assert.deepEqual(JSON.parse(session.body), user)
 
+  const demoCredentialsPattern = /admin@portfolio|portfolio\.local|admin123|password123|seed\s*dev/i
+  for (const loginPath of ['/admin/login', '/en/admin/login']) {
+    const loginPage = await send(socket, loginPath)
+    assert.equal(loginPage.status, 200)
+    assert.match(loginPage.body, /method="post"/)
+    assert.match(loginPage.body, /type="email"/)
+    assert.match(loginPage.body, /type="password"/)
+    assert.match(loginPage.body, /autocomplete="username"/)
+    assert.match(loginPage.body, /autocomplete="current-password"/)
+    assert.doesNotMatch(loginPage.body, demoCredentialsPattern)
+
+    if (loginPath === '/admin/login') {
+      const assetUrls = [...new Set(loginPage.body.match(/\/_nuxt\/[^"']+\.js/g) ?? [])]
+      assert.ok(assetUrls.length > 0, 'expected at least one /_nuxt/*.js client chunk on /admin/login')
+      for (const assetUrl of assetUrls) {
+        const chunk = await send(socket, assetUrl)
+        assert.equal(chunk.status, 200, `expected 200 for client asset ${assetUrl}`)
+        assert.doesNotMatch(chunk.body, demoCredentialsPattern, `unexpected demo credentials in ${assetUrl}`)
+      }
+    }
+  }
+
   for (const localePrefix of ['', '/en']) {
     const admin = `${localePrefix}/admin`
     const guest = await send(socket, admin)

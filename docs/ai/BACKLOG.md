@@ -55,11 +55,11 @@ En tant que responsable technique, je veux un build de production et une suite u
 - **Given** des cas de slugification et de mapping bilingue FR/EN (`article-mapper`, `project-mapper`), **When** `pnpm test` est lancé, **Then** `14` tests unitaires frontend + `3` tests backend s'exécutent au vert sans base réelle.
 - Rôles · architect, test-engineer, implementer, reviewer.
 
-### [S1-02] Retirer les identifiants de la page de connexion · 1 point · 5 × 5 ÷ 1 = 25
+### [S1-02 · livré] Retirer les identifiants de la page de connexion · 1 point · 5 × 5 ÷ 1 = 25
 
 En tant que propriétaire du portfolio, je veux retirer les identifiants de démonstration de l’interface publique afin de limiter l’exposition du back-office.
 
-- **Given** une visite anonyme, **When** la page de connexion et ses assets client sont chargés, **Then** ils ne contiennent aucun identifiant de démonstration et le formulaire conserve ses états attendus.
+- **Given** une visite anonyme, **When** la page de connexion (`/admin/login`, `/en/admin/login`) et ses assets client `/_nuxt/*.js` sont chargés, **Then** ils ne contiennent aucun identifiant de démonstration (`admin@portfolio.local` retiré), le formulaire est protégé contre les fuites GET pré-hydratation (`method="post"`) et conserve ses états attendus (`login-page.test.mjs` + `routing.test.mjs` verts).
 - Rôles · architect, test-engineer, implementer, reviewer, security-auditor.
 
 ### [S2-01] Traiter les avis de sécurité prioritaires · 3 points · 5 × 5 ÷ 3 = 8,33

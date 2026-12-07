@@ -63,9 +63,9 @@ const handleLogin = async () => {
         </p>
       </div>
 
-      <form class="flex flex-col gap-5" @submit.prevent="handleLogin">
+      <form method="post" class="flex flex-col gap-5" @submit.prevent="handleLogin">
         <!-- Error Alert -->
-        <div v-if="errorMsg" class="bg-red-500/10 border border-red-500/30 text-red-700 dark:text-red-200 text-xs px-4 py-3 rounded-lg flex items-center gap-2">
+        <div v-if="errorMsg" role="alert" class="bg-red-500/10 border border-red-500/30 text-red-700 dark:text-red-200 text-xs px-4 py-3 rounded-lg flex items-center gap-2">
           <span>⚠️</span>
           <span>{{ errorMsg }}</span>
         </div>
@@ -76,8 +76,12 @@ const handleLogin = async () => {
             id="email"
             v-model="email"
             type="email"
+            name="email"
+            autocomplete="username"
+            autocapitalize="none"
+            spellcheck="false"
             required
-            placeholder="admin@portfolio.local"
+            placeholder="vous@exemple.com"
             class="h-10 px-3 bg-slate-100 dark:bg-slate-900 border border-border dark:border-slate-800 rounded-lg text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-600 focus:outline-none focus:border-orange transition-colors"
           />
         </div>
@@ -88,6 +92,8 @@ const handleLogin = async () => {
             id="password"
             v-model="password"
             type="password"
+            name="password"
+            autocomplete="current-password"
             required
             placeholder="••••••••"
             class="h-10 px-3 bg-slate-100 dark:bg-slate-900 border border-border dark:border-slate-800 rounded-lg text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-600 focus:outline-none focus:border-orange transition-colors"
