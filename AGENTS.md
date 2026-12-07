@@ -39,7 +39,7 @@ pnpm --filter @portfolio/backend db:validate           # Vérifie le schéma MyS
 # Validation humaine explicite requise pour prisma migrate, db push et db:seed.
 ```
 
-Les deux lockfiles sont actuellement suivis. La baseline utilise `pnpm-lock.yaml` avec `pnpm install --frozen-lockfile` (voir `docs/ai/DIAGNOSTIC.md`).
+Seul `pnpm-lock.yaml` fait foi dans le workspace ; utiliser exclusivement `pnpm install --frozen-lockfile`.
 
 ## 4. Architecture (10 lignes) & Règle de Dépendance
 
