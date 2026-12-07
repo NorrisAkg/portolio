@@ -53,7 +53,9 @@ Les neuf références de couverture sont identiques. Une référence utilise `/u
 
 ### Bascule et retour arrière (MIG-08)
 
-La bascule locale du 5 décembre 2026 a importé les 66 lignes dans MySQL sur `127.0.0.1:33308`. Les applications démarrent avec le fichier `backend/.env` local. Le répertoire de données de cette instance est sous `/tmp`. Une sauvegarde SQL privée se trouve sous `.data/mig08-backup.*/`, ignoré par Git. Pour restaurer après suppression du répertoire temporaire, créer une base MySQL vide, y charger la sauvegarde SQL avec un compte autorisé à créer les tables, puis mettre à jour `DATABASE_URL`.
+La bascule locale du 5 décembre 2026 a importé les 66 lignes dans MySQL sur `127.0.0.1:33308`. Le conteneur Docker `portfolio-mysql` exécute MySQL 8.0.46 avec le volume nommé `portfolio-mysql-data` monté sur `/var/lib/mysql`. Docker redémarre le conteneur au lancement du démon, sauf après un arrêt manuel. Pour le démarrer manuellement, utiliser `docker start portfolio-mysql`. Pour vérifier le chemin des données, utiliser `docker volume inspect portfolio-mysql-data`.
+
+Les applications utilisent le fichier local `backend/.env`. Une sauvegarde SQL privée reste disponible sous `.data/mysql-persistence-backup.*/`, ignoré par Git. Pour la restaurer, créer une base MySQL vide, charger la sauvegarde avec un compte autorisé à créer les tables, puis renseigner `DATABASE_URL`.
 
 
 1. Mettre les écritures éditoriales et les uploads en pause. Sauvegarder PostgreSQL, MySQL s’il existe déjà, et le volume `public/uploads/`. Conserver les réglages d’origine et l’artefact de la version précédente `3f1e063`.
