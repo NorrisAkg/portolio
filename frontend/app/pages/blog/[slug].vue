@@ -296,8 +296,17 @@ useSeoMeta({
     @apply absolute -left-7 top-0.5 font-['JetBrains_Mono'] text-base text-orange opacity-80;
   }
 }
+.blog-content :deep(h3) {
+  @apply font-['Montserrat'] font-bold text-[20px] leading-[1.3] text-navy dark:text-[#E8ECF5] tracking-[-0.01em] mt-9 mb-3 scroll-mt-[96px];
+}
 .blog-content :deep(p) {
   @apply mb-5 leading-[1.75];
+}
+.blog-content :deep(em) {
+  @apply italic text-[#374151] dark:text-[#D1D5DB];
+}
+.blog-content :deep(a) {
+  @apply text-navy dark:text-[#F4A623] underline decoration-orange/60 underline-offset-3 font-medium transition-colors duration-[180ms] hover:text-orange hover:decoration-orange;
 }
 .blog-content :deep(p strong) {
   @apply text-navy dark:text-white font-semibold;
@@ -307,6 +316,15 @@ useSeoMeta({
 }
 .blog-content :deep(blockquote) {
   @apply border-l-3 border-orange pl-5.5 py-1 my-9 font-['Montserrat'] font-semibold text-[22px] leading-[1.4] text-navy dark:text-white tracking-[-0.01em] max-w-[48ch];
+}
+.blog-content :deep(blockquote p) {
+  @apply mb-0 leading-[1.4];
+}
+.blog-content :deep(pre) {
+  @apply my-7 p-5 rounded-xl bg-[#0F1626] text-[#E8ECF5] border border-[#1E2638] overflow-x-auto text-[14px] leading-[1.65];
+}
+.blog-content :deep(pre code) {
+  @apply font-['JetBrains_Mono'] text-[13.5px] bg-transparent border-0 p-0 text-inherit rounded-none;
 }
 .blog-content :deep(ul) {
   @apply mb-6 pl-0 list-none;
@@ -325,16 +343,14 @@ useSeoMeta({
   @apply font-['JetBrains_Mono'] text-[0.88em] bg-[#F7F8FA] dark:bg-[#0F1626] border border-[#E5E7EB] dark:border-[#1E2638] px-1.5 py-0.5 rounded text-navy dark:text-orange;
 }
 .blog-content :deep(ol) {
-  @apply mb-6 pl-0 list-none;
-  counter-reset: olist;
+  @apply mb-6 pl-7.5;
+  list-style-type: decimal-leading-zero;
 }
 .blog-content :deep(ol > li) {
-  @apply relative pl-7.5 my-2 leading-[1.6];
-  counter-increment: olist;
+  @apply my-2 leading-[1.6];
 }
-.blog-content :deep(ol > li)::before {
-  content: counter(olist, decimal-leading-zero);
-  @apply absolute left-0 top-[1px] font-['JetBrains_Mono'] text-xs font-medium text-orange tracking-[0.06em];
+.blog-content :deep(ol > li)::marker {
+  @apply font-['JetBrains_Mono'] text-xs font-medium text-orange;
 }
 .blog-content :deep(ol > li strong) {
   @apply text-navy dark:text-white font-semibold;

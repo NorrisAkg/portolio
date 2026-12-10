@@ -1,4 +1,5 @@
 import type { ArticleProps } from '../types/article'
+import { parseMarkdown } from './markdown.ts'
 
 export type ArticleTone = 'warm' | 'cool' | 'navy'
 
@@ -53,23 +54,14 @@ export function getArticleTag(slug: string, loc: string): string {
 }
 
 export function extractTOC(content: string): ArticleTocItem[] {
-  const headings: ArticleTocItem[] = []
-  const lines = content.split('\n')
-  for (const line of lines) {
-    const match = line.match(/^##\s+(.+)$/)
-    if (match) {
-      const label = (match[1] || '').trim()
-      const id = label
-        .toLowerCase()
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .replace(/['’]/g, '')
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/(^-|-$)/g, '')
-      headings.push({ id, label })
-    }
-  }
-  return headings
+  return parseMarkdown(content)
+    .filter((block): block is Extract<ReturnType<typeof parseMarkdown>[number], { type: 'heading' }> => (
+      block.type === 'heading' && block.depth === 2
+    ))
+    .map(heading => ({
+      id: heading.id,
+      label: heading.text,
+    }))
 }
 
 export function computeStableArticleIndex(id: string): number {

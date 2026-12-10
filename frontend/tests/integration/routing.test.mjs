@@ -29,13 +29,39 @@ function send(socketPath, path, options = {}) {
   })
 }
 
+const markdownFixtureBody = [
+  '## Étape 1 : Cadrage',
+  '',
+  '### Sous-titre',
+  '',
+  '## Bilan',
+  '## Bilan',
+  '## Bilan 2',
+  '',
+  'Texte **gras**, *italique*, `code-inline`, [Doc](https://example.com/docs) et [Piège](javascript:alert(1))',
+  'Voir [Guide](https://example.com/guide_(nuxt)).',
+  '',
+  '```ts',
+  'const x = 1',
+  '```',
+  '',
+  '> Citation clé',
+  '',
+  '- Point A',
+  '',
+  '3. Étape trois',
+  '4. Étape quatre',
+  '',
+  '<script>window.__xss = true</script><img src=x onerror="alert(1)">',
+].join('\n')
+
 const article = {
   id: '86bd9918-1d06-4413-8fc3-218376666942',
   createdAt: '2026-01-01T00:00:00.000Z',
   status: 'PUBLISHED',
   translations: [
-    { locale: 'fr', title: 'Article témoin SSR', slug: 'article-temoin-ssr', content: 'Contenu témoin' },
-    { locale: 'en', title: 'SSR fixture article', slug: 'ssr-fixture-article', content: 'Fixture content' },
+    { locale: 'fr', title: 'Article témoin SSR', slug: 'article-temoin-ssr', content: `Contenu témoin\n\n${markdownFixtureBody}` },
+    { locale: 'en', title: 'SSR fixture article', slug: 'ssr-fixture-article', content: `Fixture content\n\n${markdownFixtureBody}` },
   ],
 }
 
@@ -117,6 +143,34 @@ test('Nuxt logs in and out with Nest and forwards the admin session during SSR',
     const page = await send(socket, path)
     assert.equal(page.status, 200)
     assert.ok(page.body.includes(title))
+  }
+
+  for (const blogPath of ['/blog/article-temoin-ssr', '/en/blog/ssr-fixture-article']) {
+    const blogPage = await send(socket, blogPath)
+    assert.equal(blogPage.status, 200, `expected 200 on ${blogPath}`)
+    assert.match(blogPage.body, /<h2\b[^>]*\bid="etape-1-cadrage"[^>]*>/, `expected anchored <h2> on ${blogPath}`)
+    assert.match(blogPage.body, /<h3\b[^>]*>/, `expected <h3> on ${blogPath}`)
+    assert.match(blogPage.body, /<strong\b[^>]*>gras<\/strong>/, `expected <strong>gras</strong> on ${blogPath}`)
+    assert.match(blogPage.body, /<em\b[^>]*>italique<\/em>/, `expected <em>italique</em> on ${blogPath}`)
+    assert.match(blogPage.body, /<code\b[^>]*>code-inline<\/code>/, `expected <code>code-inline</code> on ${blogPath}`)
+    assert.match(blogPage.body, /<pre\b/, `expected <pre> code block on ${blogPath}`)
+    assert.match(blogPage.body, /<blockquote\b[^>]*>/, `expected <blockquote> on ${blogPath}`)
+    assert.match(blogPage.body, /<ul\b[^>]*>/, `expected <ul> on ${blogPath}`)
+    assert.match(blogPage.body, /<ol\b[^>]*\bstart="3"[^>]*><li>Étape trois<\/li><li>Étape quatre<\/li><\/ol>/)
+    assert.match(blogPage.body, /<a\b[^>]*\bhref="https:\/\/example\.com\/guide_\(nuxt\)"[^>]*>Guide<\/a>\./)
+    const headingIds = [...blogPage.body.matchAll(/<h2\b[^>]*\bid="(bilan[^"]*)"[^>]*>/g)].map(match => match[1])
+    const tocIds = [...blogPage.body.matchAll(/<a\b[^>]*\bhref="#(bilan[^"]*)"[^>]*>/g)].map(match => match[1])
+    assert.equal(new Set(headingIds).size, 3, `expected three distinct Bilan anchors on ${blogPath}`)
+    assert.deepEqual(tocIds, headingIds)
+    assert.match(
+      blogPage.body,
+      /<a\b[^>]*\bhref="https:\/\/example\.com\/docs"[^>]*\brel="noopener noreferrer"|<a\b[^>]*\brel="noopener noreferrer"[^>]*\bhref="https:\/\/example\.com\/docs"/,
+      `expected external link with rel="noopener noreferrer" on ${blogPath}`,
+    )
+    assert.equal(blogPage.body.includes('<script>window.__xss'), false, `raw <script> must be escaped on ${blogPath}`)
+    assert.doesNotMatch(blogPage.body, /<img\b[^>]*\bonerror="alert\(1\)"/i, `unescaped onerror attribute must not appear on ${blogPath}`)
+    assert.equal(blogPage.body.includes('onerror="alert(1)"'), false, `unescaped onerror="alert(1)" must not appear on ${blogPath}`)
+    assert.equal(blogPage.body.toLowerCase().includes('href="javascript:'), false, `javascript: href must be neutralized on ${blogPath}`)
   }
 
   await t.test('contact through Nuxt delivers to simulated SMTP and reports failure', async t => {

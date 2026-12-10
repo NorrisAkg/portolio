@@ -1,35 +1,37 @@
 <script setup lang="ts">
-const feedback = ref<'sent' | 'failed' | null>(null)
+import { submitContactForm, type ContactFormFeedback } from '#shared/utils/contact-form'
+
+const feedback = ref<ContactFormFeedback | null>(null)
 
 const name = ref('')
 const email = ref('')
 const message = ref('')
 const submitting = ref(false)
 
-const handleSubmit = async (e: Event) => {
-  e.preventDefault()
+const handleSubmit = async () => {
   if (submitting.value) return
   feedback.value = null
   submitting.value = true
+  const submittedDraft = { name: name.value, email: email.value, message: message.value }
   try {
-    const result = await $fetch<{ sent: boolean }>('/api/contact', {
-      method: 'POST',
-      body: {
-        name: name.value,
-        email: email.value,
-        message: message.value,
-      },
-    })
-    if (!result.sent) {
-      feedback.value = 'failed'
-      return
+    const outcome = await submitContactForm(
+      submittedDraft,
+      payload => $fetch<{ sent: boolean }>('/api/contact', {
+        method: 'POST',
+        body: payload,
+      }),
+    )
+    if (
+      outcome.feedback === 'sent'
+      && name.value === submittedDraft.name
+      && email.value === submittedDraft.email
+      && message.value === submittedDraft.message
+    ) {
+      name.value = outcome.draft.name
+      email.value = outcome.draft.email
+      message.value = outcome.draft.message
     }
-    name.value = ''
-    email.value = ''
-    message.value = ''
-    feedback.value = 'sent'
-  } catch {
-    feedback.value = 'failed'
+    feedback.value = outcome.feedback
   } finally {
     submitting.value = false
   }
@@ -60,11 +62,13 @@ const handleSubmit = async (e: Event) => {
 
         <!-- Form -->
         <AppReveal>
-          <form class="flex flex-col gap-[18px]" @submit="handleSubmit">
+          <form method="post" class="flex flex-col gap-[18px]" @submit.prevent="handleSubmit">
             <div class="flex flex-col gap-1.5">
-              <label class="text-[11px] tracking-[0.18em] uppercase text-white/55 font-medium">{{ $t('contact.formName') }}</label>
+              <label for="contact-name" class="text-[11px] tracking-[0.18em] uppercase text-white/55 font-medium">{{ $t('contact.formName') }}</label>
               <input
+                id="contact-name"
                 v-model="name"
+                name="name"
                 type="text"
                 :placeholder="$t('contact.formNamePlaceholder')"
                 required
@@ -72,9 +76,11 @@ const handleSubmit = async (e: Event) => {
               />
             </div>
             <div class="flex flex-col gap-1.5">
-              <label class="text-[11px] tracking-[0.18em] uppercase text-white/55 font-medium">{{ $t('contact.formEmail') }}</label>
+              <label for="contact-email" class="text-[11px] tracking-[0.18em] uppercase text-white/55 font-medium">{{ $t('contact.formEmail') }}</label>
               <input
+                id="contact-email"
                 v-model="email"
+                name="email"
                 type="email"
                 :placeholder="$t('contact.formEmailPlaceholder')"
                 required
@@ -82,9 +88,11 @@ const handleSubmit = async (e: Event) => {
               />
             </div>
             <div class="flex flex-col gap-1.5">
-              <label class="text-[11px] tracking-[0.18em] uppercase text-white/55 font-medium">{{ $t('contact.formMessage') }}</label>
+              <label for="contact-message" class="text-[11px] tracking-[0.18em] uppercase text-white/55 font-medium">{{ $t('contact.formMessage') }}</label>
               <textarea
+                id="contact-message"
                 v-model="message"
+                name="message"
                 :placeholder="$t('contact.formMessagePlaceholder')"
                 rows="4"
                 required
@@ -94,11 +102,21 @@ const handleSubmit = async (e: Event) => {
             <button
               type="submit"
               :disabled="submitting"
-              class="self-start mt-3 bg-orange text-[#1B2A4A] border-0 h-12 px-6 rounded-[10px] font-semibold text-[15px] inline-flex items-center gap-2.5 hover:brightness-105 transition-[filter]"
+              class="self-start mt-3 bg-orange text-[#1B2A4A] border-0 h-12 px-6 rounded-[10px] font-semibold text-[15px] inline-flex items-center gap-2.5 hover:brightness-105 transition-[filter] disabled:opacity-60 disabled:cursor-not-allowed"
             >
               {{ $t('contact.submit') }} <AppIcon name="send" />
             </button>
-            <p v-if="feedback" role="status">{{ $t(feedback === 'sent' ? 'contact.sent' : 'contact.failed') }}</p>
+            <p
+              v-if="feedback"
+              :role="feedback === 'failed' ? 'alert' : 'status'"
+              :data-feedback="feedback"
+              class="m-0 mt-1 rounded-[10px] border px-4 py-2.5 text-sm font-medium"
+              :class="feedback === 'sent'
+                ? 'border-[#10B981]/50 bg-[#10B981]/15 text-[#A7F3D0]'
+                : 'border-[#F87171]/60 bg-[#EF4444]/15 text-[#FECACA]'"
+            >
+              {{ $t(feedback === 'sent' ? 'contact.sent' : 'contact.failed') }}
+            </p>
           </form>
         </AppReveal>
 
