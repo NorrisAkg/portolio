@@ -1,24 +1,29 @@
 {
   "common": {
     "subtitle": "FULL-STACK DEVELOPER",
-    "status": "Available · May 2026",
-    "footTag": "Cotonou · Remote-ready · UTC+1",
+    "status": "Available",
+    "footTag": "Cotonou · UTC+1",
     "footBuilt": "Crafted in Nuxt",
-    "footCopy": "© 2026 Norris Akogbede · All rights reserved"
+    "footCopy": "© 2026 Norris Akogbede — Cotonou · UTC+1",
+    "themeLabel": "Light / Dark",
+    "langLabel": "LANGUAGE",
+    "themeSectionLabel": "THEME",
+    "navSectionLabel": "NAVIGATION"
   },
   "nav": {
     "home": "Home",
     "projects": "Projects",
-    "blog": "Blog",
+    "blog": "Journal",
     "contact": "Contact"
   },
   "home": {
+    "eyebrow": "PRODUCT PARTNER & SOFTWARE ARCHITECTURE",
     "headlineA": "I turn your business problems into",
     "headlineB": "digital tools",
     "headlineC": "that pay off.",
-    "lede": "Freelance web & mobile developer. Nuxt.js, NestJS, React Native — and Solidity for Web3 projects.",
+    "lede": "Based in Cotonou and working remotely with French- and English-speaking teams, I guide companies from business discovery to production across web, SaaS and mobile.",
     "ctaPrimary": "Let's talk about your project",
-    "ctaSecondary": "See my work",
+    "ctaSecondary": "Explore case studies",
     "trust0": "4+ years of experience",
     "trust1": "Web2 & Web3",
     "trust2": "Available for a mission"
@@ -82,15 +87,26 @@
   },
   "contact": {
     "label": "Contact",
-    "heading": "Have a project in mind?",
-    "subtitle": "A 30-minute conversation to understand your situation. No strings.",
+    "heading": "Let's talk about your next business tool.",
+    "subtitle": "Available for remote web, SaaS and mobile missions (FR / EN). Reply within 24 business hours.",
+    "needLabel": "Project type",
+    "needs": {
+      "webSaas": "Web / SaaS",
+      "mobile": "Mobile",
+      "audit": "Audit / Advisory",
+      "other": "Other"
+    },
     "formName": "Name",
-    "formNamePlaceholder": "Marie Dupont",
+    "formNamePlaceholder": "Your full name",
     "formEmail": "Email",
-    "formEmailPlaceholder": "marie{'@'}company.com",
-    "formMessage": "Describe your project in a few lines",
-    "formMessagePlaceholder": "We want to digitalise our…",
-    "submit": "Send",
-    "directLabel": "OR DIRECTLY"
+    "formEmailPlaceholder": "you{'@'}company.com",
+    "formMessage": "Tell me about your project",
+    "formMessagePlaceholder": "Business context, goals, timeline...",
+    "submit": "Send message",
+    "requiredHint": "* Required fields",
+    "confirmation": "Message sent — I'll get back to you within 24 business hours.",
+    "directLabel": "DIRECT CHANNELS",
+    "copyEmail": "Copy email address",
+    "copied": "Copied"
   }
 }

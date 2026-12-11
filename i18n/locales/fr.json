@@ -1,24 +1,29 @@
 {
   "common": {
     "subtitle": "DEVELOPPEUR FULL-STACK",
-    "status": "Disponible · Mai 2026",
-    "footTag": "Cotonou · Disponible en remote · UTC+1",
+    "status": "Disponible",
+    "footTag": "Cotonou · UTC+1",
     "footBuilt": "Crafted in Nuxt",
-    "footCopy": "© 2026 Norris Akogbede · Tous droits réservés"
+    "footCopy": "© 2026 Norris Akogbede — Cotonou · UTC+1",
+    "themeLabel": "Clair / Sombre",
+    "langLabel": "LANGUE",
+    "themeSectionLabel": "THÈME",
+    "navSectionLabel": "NAVIGATION"
   },
   "nav": {
     "home": "Accueil",
     "projects": "Projets",
-    "blog": "Blog",
+    "blog": "Journal",
     "contact": "Contact"
   },
   "home": {
+    "eyebrow": "PARTENAIRE PRODUIT & ARCHITECTURE LOGICIELLE",
     "headlineA": "Je transforme vos problèmes métier en",
     "headlineB": "outils digitaux",
     "headlineC": "qui rapportent.",
-    "lede": "Développeur web & mobile freelance. Nuxt.js, NestJS, React Native — et Solidity pour les projets Web3.",
+    "lede": "Basé à Cotonou et actif à distance avec des équipes francophones et anglophones, j’accompagne les entreprises de la compréhension du besoin métier jusqu’à la mise en production sur web, SaaS et mobile.",
     "ctaPrimary": "Discutons de votre projet",
-    "ctaSecondary": "Voir mes projets",
+    "ctaSecondary": "Explorer les études de cas",
     "trust0": "4+ ans d'expérience",
     "trust1": "Web2 & Web3",
     "trust2": "Disponible pour mission"
@@ -82,15 +87,26 @@
   },
   "contact": {
     "label": "Contact",
-    "heading": "Vous avez un projet en tête ?",
-    "subtitle": "Une conversation de 30 minutes pour comprendre votre situation. Sans engagement.",
+    "heading": "Parlons de votre prochain outil métier.",
+    "subtitle": "Disponible pour des missions web, SaaS et mobile en télétravail (FR / EN). Réponse sous 24h ouvrées.",
+    "needLabel": "Nature du besoin",
+    "needs": {
+      "webSaas": "Web / SaaS",
+      "mobile": "Mobile",
+      "audit": "Audit / Conseil",
+      "other": "Autre"
+    },
     "formName": "Nom",
-    "formNamePlaceholder": "Marie Dupont",
-    "formEmail": "Email",
-    "formEmailPlaceholder": "marie{'@'}entreprise.com",
-    "formMessage": "Décrivez votre projet en quelques lignes",
-    "formMessagePlaceholder": "On cherche à digitaliser notre processus de…",
-    "submit": "Envoyer",
-    "directLabel": "OU DIRECTEMENT"
+    "formNamePlaceholder": "Votre nom complet",
+    "formEmail": "E-mail",
+    "formEmailPlaceholder": "vous{'@'}entreprise.com",
+    "formMessage": "Parlez-moi de votre projet",
+    "formMessagePlaceholder": "Contexte métier, objectifs, délais souhaités...",
+    "submit": "Envoyer le message",
+    "requiredHint": "* Champs obligatoires",
+    "confirmation": "Message envoyé — je vous réponds sous 24h ouvrées.",
+    "directLabel": "CANAUX DIRECTS",
+    "copyEmail": "Copier l'adresse e-mail",
+    "copied": "Copié"
   }
 }
