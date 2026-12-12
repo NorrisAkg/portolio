@@ -34,3 +34,6 @@ template
 # Claude Code local settings (user-specific permissions)
 .claude/settings.json
 .claude/settings.local.json
+
+# Generated Prisma client for the NestJS application
+/backend/src/generated/
