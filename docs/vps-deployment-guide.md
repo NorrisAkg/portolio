@@ -1,5 +1,7 @@
 # Guide de Déploiement Complet sur VPS — Portfolio Norris Akogbede
 
+> Ce guide décrit le déploiement historique sur PostgreSQL. La version actuelle utilise NestJS et MySQL. Voir le [README](../README.md) pour la bascule et le retour arrière.
+
 Ce guide est conçu pour vous accompagner pas à pas dans le déploiement de votre application portfolio (Nuxt 4, Prisma, PostgreSQL) sur un serveur privé virtuel (VPS) sous Ubuntu. Toutes les étapes sont détaillées et expliquées de manière à être accessibles, même pour un débutant.
 
 ---

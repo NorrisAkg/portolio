@@ -1,4 +1,4 @@
-# [RÉSOLU] Feedback sur les anomalies de l'API et du Backend
+# Suivi des anomalies de l’API et du backend
 
 Toutes les anomalies identifiées lors de la phase d'intégration ont été corrigées avec succès. Le backend compile proprement, le linting est au vert et tous les modules requis sont fonctionnels.
 
@@ -27,3 +27,15 @@ Toutes les anomalies identifiées lors de la phase d'intégration ont été corr
 
 ## 8. [RÉSOLU] Absence de l'endpoint pour le formulaire de contact (`POST /api/contact`)
 * **Correction** : Création de [server/api/contact.post.ts](file:///home/norris/my-projects/portfolio/server/api/contact.post.ts) avec `nodemailer` et câblage complet du formulaire de contact dans le frontend.
+
+## Constats ouverts — reconnaissance du 3 décembre 2026
+
+| Priorité | Référence | Constat |
+|---|---|---|
+| Critique | `server/api/projects/index.get.ts:8-21`, `server/api/projects/[id].get.ts:10-17` | La lecture des projets brouillons ne vérifie pas la session. |
+| Critique | `server/utils/auth.ts:4`, `server/api/auth/login.post.ts:11`, `server/api/auth/me.get.ts:3`, `server/api/upload.post.ts:7` | La signature et la vérification JWT utilisent un secret de repli codé en dur en cas de configuration manquante. |
+| Haute | `server/api/upload.post.ts:13,59-65,84-98`, `server/api/articles/index.post.ts:7`, `server/api/articles/[id].patch.ts:11` | La validation de fichier repose sur le MIME déclaré et reprend l’extension d’origine. Le chemin relatif renvoyé est incompatible avec le champ image des articles. |
+| Haute | `server/api/contact.post.ts:18-21,35-58`, `.env.example:19` | Le mail HTML interpole des champs utilisateur. La route journalise les coordonnées, renvoie le message d’erreur SMTP au client et utilise un nom de variable destinataire différent de l’exemple. |
+| Haute | `server/api/auth/login.post.ts:8-13`, `server/api/contact.post.ts:4-13` | Les schémas ne plafonnent pas les champs concernés et les handlers n’appliquent pas de limitation de débit. Les éventuelles limites du proxy restent à vérifier. |
+| Moyenne | `server/api/articles/batch.post.ts:22-35`, `server/api/projects/batch.post.ts:22-35` | Les opérations groupées exécutent les mutations séquentiellement sans transaction englobante. |
+| Moyenne | `server/modules/articles/infrastructure/prisma-article.repository.ts:19-26`, `server/modules/projects/infrastructure/prisma-project.repository.ts:20-27` | La recherche par slug omet la locale, alors que le schéma impose l’unicité par couple locale et slug. Un résultat ambigu entre contenus est possible (hypothèse). |
